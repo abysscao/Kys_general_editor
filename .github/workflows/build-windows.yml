@@ -1,0 +1,52 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pyinstaller
+
+      - name: Build application
+        run: >-
+          python -m PyInstaller
+          --noconfirm
+          --clean
+          --windowed
+          --onedir
+          --name KYS通用制作器
+          --collect-all PySide6
+          --collect-all shiboken6
+          --collect-all PIL
+          --collect-all numpy
+          main.py
+
+      - name: Package build
+        shell: pwsh
+        run: Compress-Archive -Path dist/KYS通用制作器 -DestinationPath KYS通用制作器-Windows-x64.zip
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: KYS通用制作器-Windows-x64
+          path: KYS通用制作器-Windows-x64.zip
+          if-no-files-found: error
